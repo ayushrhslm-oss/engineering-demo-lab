@@ -2,6 +2,8 @@
 
 Independent portfolio demonstrations by Ayu Shahirah Salem. The three interactive applications complement [the professional portfolio](https://ayushahirahsalem.framer.website/) without exposing proprietary implementation or claiming employer outcomes.
 
+**[Open the live demo hub](https://aiu-lab-engineering-demos.ayu-aiulab.chatgpt.site)** · [Cloud portal](https://aiu-lab-engineering-demos.ayu-aiulab.chatgpt.site/cloud) · [Quality workspace](https://aiu-lab-engineering-demos.ayu-aiulab.chatgpt.site/quality) · [Knowledge assistant](https://aiu-lab-engineering-demos.ayu-aiulab.chatgpt.site/assistant)
+
 | Demo                         | What to inspect                                                                                                                         |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Multi cloud self service     | AWS and Azure catalogues, request intake, explicit state transitions, simulated recovery and traceable events                           |
@@ -37,6 +39,8 @@ pnpm start
 Open `/cloud`, `/quality` and `/assistant`. The assistant evaluation runs 16 curated scenarios; it separately asserts that unsupported inputs and attempts to override guidance do not fabricate citations.
 
 With the local worker running on port 4110 (use `pnpm start -- --port 4110`), run `node tests/hosted-smoke.mjs` to verify page availability, cloud request lifecycle and recovery, review approval gates and export, session isolation, session reset, source grounding and assistant fallback behaviour.
+
+The same smoke test passed against the published site. The 16 curated assistant scenarios also passed; neither number represents employer impact or production model accuracy.
 
 ## Delivery and limitations
 
