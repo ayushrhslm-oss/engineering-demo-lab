@@ -146,6 +146,15 @@ textarea:focus-visible {
   box-shadow: 5px 5px 0 var(--ink);
   padding: 24px;
 }
+
+.expanded-eval { margin-top: 36px; padding-top: 30px; border-top: 1px solid currentColor; }
+.probe-id { overflow-wrap:anywhere; }
+.expanded-eval details { margin: 20px 0; border: 1px solid currentColor; border-radius: 10px; padding: 14px; }
+.expanded-eval summary { cursor: pointer; font-weight: 700; }
+.review-rubric { display:grid; gap:10px; margin:18px 0; border:1px solid currentColor; border-radius:8px; padding:12px; }
+.review-rubric legend { font-size:14px; font-weight:700; }
+.review-rubric label { display:flex; align-items:flex-start; gap:10px; font-size:14px; line-height:1.4; }
+.review-rubric input { flex-shrink:0; margin-top:4px; accent-color: #242139; }
 .demo-card {
   display: flex;
   flex-direction: column;

@@ -5,6 +5,9 @@ This documents the independent public applications, not employer architecture or
 ```mermaid
 flowchart LR
     U[React client] --> A[Typed HTTP endpoints]
+    I[Platform authenticated identity] --> V[Verified quality endpoints]
+    V --> D
+    V --> S
     A --> D[Cloud / QC domain rules]
     D --> S[(D1 isolated session)]
     A --> R[Knowledge retrieval and source citation]
@@ -52,17 +55,21 @@ sequenceDiagram
 | `POST /api/session/:kind/reset`          | Reset current session                            | Visitor separation and reset              |
 | `POST /api/assistant/ask`                | Retrieval, cited answer, clarify or escalate     | Curated regression and separate query set |
 | `GET /api/assistant/holdout`             | Separate expected and observed results           | Distinct scenarios and source checks      |
+| `GET /api/assistant/challenge`           | Expanded regression evidence                     | Fixed labels and observed routing        |
+| `GET /api/assistant/validation`          | Further untouched validation set                 | Actual outcome and source                 |
+| `GET /api/readiness`                    | Read only storage readiness and correlation ID   | Live DB probe                             |
+| `/api/verified/reviews/*`               | Platform identity scoped review records          | Identity and owner policy unit tests      |
 
 ## Architecture decisions
 
 1. Separate original Node applications and a hosted adapter: domain logic remains inspectable, while the public demo stores bounded session data in D1 rather than a process-local file.
 2. Enforce workflow rules on the server, not just disabled buttons; a state conflict requires user review instead of silently overwriting another request.
-3. Keep operator and reviewer roles explicit but simulated. Production work needs server-managed identity, authorisation and approval policy; no customer environment is connected.
+3. Keep guest operator and reviewer roles explicit but simulated. An optional verified quality path uses platform authenticated identity, private records and a server assigned reviewer role. A real enterprise deployment would need its own authorization hierarchy and approval policy; no customer environment is connected.
 4. Keep AI retrieval available without model downloads. The optional FLAN T5 Small runs on the visitor's device and never triggers a service action. A generated span must occur in the cited source; otherwise the baseline remains the answer. This is a lexical gate, not a correctness guarantee.
 5. Precompute deterministic data and research reports. Python source and CI reproduce the files; the public interface aggregates the reporting mart and reads explanation results without claiming live data or doctoral findings.
 
 ## Reliability and deployment plan
 
-The existing smoke workflow verifies the critical paths and checks isolated sessions. An authentic production implementation would add rate limits, request/trace IDs, structured redacted errors, operational alerts, identity, permission audit, concurrency and recovery testing, data retention controls, backup requirements and documented service objectives. Proposed metrics: request failure rate, time to approve, time to recover, stale revision count, quality gate violations, retriever source hit rate, unsupported-answer rate, model inference latency and human review acceptance. These are candidate operational measures, not observed enterprise results.
+The smoke workflow verifies the critical paths and checks isolated sessions. Each API now has a request correlation ID and redacted structured log; a read only readiness endpoint performs a live database probe. The [operational runbook](readiness-runbook.md) explains recovery and release validation. An authentic production implementation would add rate limits, operational alerts, enterprise permission audit, representative concurrency and recovery testing, validated data retention and backup controls, and documented service objectives. Proposed metrics: request failure rate, time to approve, time to recover, stale revision count, quality gate violations, retriever source hit rate, unsupported-answer rate, model inference latency and human review acceptance. These are candidate operational measures, not observed enterprise results.
 
 CI checks type safety, regression tests and a deployable build. Independent evaluation and environment review are required before connecting real cloud APIs. The public lab has no cloud provider credentials and cannot provision actual resources.

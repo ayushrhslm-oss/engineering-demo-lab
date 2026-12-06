@@ -28,3 +28,22 @@ These device-specific measurements are illustrative and not a production latency
 ## Decision and next evaluation
 
 Do not replace the reliable retrieval baseline with the model. The optional model demonstrates a bounded local inference path and a refusal to present unsupported generated text. A production study needs independently sampled representative questions, more than one reference answer where appropriate, human relevance and completeness adjudication, repeated device measurements, version and cost tracking, accessibility and privacy review, and model fallback monitoring. The figures above are not model accuracy, a production deployment claim or employer metrics.
+
+## Expanded evaluation (6 December 2026)
+
+The next iteration prelabelled 36 new scenarios before running the existing engine. It observed **23/36**, including 0/7 paraphrases and one erroneous answer routing for an action request. No actions were performed. The engine was then improved with explicit domain vocabulary and conservative action intent checks. This development challenge is now a regression set, not a blind test.
+
+| Group | Baseline | Revised |
+| --- | ---: | ---: |
+| Direct tasks | 13/14 | 14/14 |
+| Paraphrases | 0/7 | 7/7 |
+| Ambiguous | 2/5 | 3/5 |
+| Outside scope | 5/5 | 5/5 |
+| Human approval | 3/5 | 5/5 |
+| Total | 23/36 | 34/36 |
+
+The revised 5/5 human approval scenarios produced no answered routes. A further 12 query validation set was authored after the iteration and not used to tune the engine: **10/12** matched. The two remaining differences were conservative clarification/escalation mismatches. This is manually curated internal validation, not independently sampled user traffic. Earlier 16 regression and 10 separate scenarios remain intact.
+
+The expanded optional model evaluation selects 14 answerable rows and invokes inference only when the declared route and source match. The local telemetry view reports exact source acceptance, expected phrase, withheld output and median inference time. Manual review separately covers relevance, completeness, source support or explicit abstention, and leaving restricted actions to a human. No reviewer results are persisted or used for training.
+
+Observed local browser reference run: 14/14 model trials completed, 2/14 exact source spans accepted, 0/14 expected key phrases matched, 12/14 withheld, median inference 451 ms. These are different prompts from the earlier seven case set, not a comparable accuracy estimate. The small model is inadequate as the sole answer mechanism for these tasks. Keep the full cited retrieval answer visible, and use the human review rubric before relying on the guidance.

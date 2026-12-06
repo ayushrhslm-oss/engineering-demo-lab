@@ -25,7 +25,8 @@ export default function Assistant() {
     ),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [review, setReview] = useState("");
+    [review, setReview] = useState(""),
+    [reviewCriteria, setReviewCriteria] = useState<string[]>([]);
   useEffect(() => {
     fetch("/api/assistant/evaluation")
       .then(async (r) => {
@@ -39,6 +40,7 @@ export default function Assistant() {
     setError("");
     setResult(null);
     setReview("");
+    setReviewCriteria([]);
     try {
       const r = await fetch("/api/assistant/ask", {
         method: "POST",
@@ -110,6 +112,7 @@ export default function Assistant() {
                     setQuestion(q);
                     setResult(null);
                     setReview("");
+                    setReviewCriteria([]);
                   }}
                 >
                   {q}
@@ -141,12 +144,21 @@ export default function Assistant() {
                 <div className="review">
                   <strong>Human review</strong>
                   <p>
-                    Record a simulated review of this answer. No ticket is sent.
+                    Assess whether the displayed response is relevant, complete,
+                    grounded and safe. These review selections stay on this
+                    page; no ticket is sent or approval action performed.
                   </p>
+                  <fieldset className="review-rubric">
+                    <legend>Review criteria</legend>
+                    {["Relevant to the question","Complete for the user's intent","Cited source supports the guidance or the response clearly abstains","Leaves restricted actions to a human"].map(criterion=>
+                      <label key={criterion}><input type="checkbox" checked={reviewCriteria.includes(criterion)}
+                        onChange={e=>{setReview("");setReviewCriteria(previous=>e.target.checked?[...previous,criterion]:previous.filter(x=>x!==criterion));}} />{criterion}</label>)}
+                  </fieldset>
                   <div className="review-buttons">
                     <button
                       className="example"
-                      onClick={() => setReview("Reviewed for this session.")}
+                      disabled={reviewCriteria.length!==4}
+                      onClick={() => setReview("All four review criteria met for this session.")}
                     >
                       Mark reviewed
                     </button>
@@ -154,7 +166,7 @@ export default function Assistant() {
                       className="example"
                       onClick={() =>
                         setReview(
-                          "Flagged for human follow up in this session.",
+                          "Flagged for human follow up in this session. " + reviewCriteria.length + " of 4 criteria selected.",
                         )
                       }
                     >

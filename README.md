@@ -21,7 +21,11 @@ React and TypeScript clients call typed server routes. Cloud and quality routes 
 
 The assistant's server endpoint scores a fixed knowledge base against query terms, answers only when the highest scoring source clears the match threshold and is unambiguous, and quotes the source verbatim with version and match evidence. Otherwise it requests clarification or escalates. Human review buttons record UI session decisions only. No user questions are persisted by this application. The static evaluation suite is curated regression evidence, not a model benchmark.
 
+**[Operational readiness](https://aiu-lab-engineering-demos.ayu-aiulab.chatgpt.site/readiness)** includes a live storage probe, request correlation IDs, redacted structured logs and a separate optional platform authenticated QC workspace. Signed in visitors own distinct fictional records for 24 hours with a server assigned reviewer role; guest access remains unchanged. See the [runbook](docs/readiness-runbook.md).
+
 Optional on-device inference uses Transformers.js 3.8.1 and [FLAN T5 Small ONNX](https://huggingface.co/Xenova/flan-t5-small) (Apache 2.0), pinned to revision `311454e83bc784267fd7eef5940ee854144abbec`. Model weights are public and load only when the visitor chooses; inference is local, no paid API. Only a verbatim source span passes the lexical gate. This does not guarantee relevance, so a separate curated query set reports routing/source correctness, accepted source spans, expected phrase match and actual device inference time. Unsupported and ambiguous questions do not invoke the model. The original cited baseline remains authoritative if loading or validation fails.
+
+The expanded evaluation reports the predeclared 36 scenario challenge (23/36 baseline, 34/36 after the iteration) and a further untouched 12 query validation set (10/12), with honest discrepancies, explicit human review criteria and local model telemetry. See [measured evaluation](docs/model-evaluation.md).
 
 ## Verify locally
 

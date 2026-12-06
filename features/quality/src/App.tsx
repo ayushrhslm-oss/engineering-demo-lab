@@ -40,7 +40,8 @@ async function api<T>(
   }
   return response.json() as Promise<T>;
 }
-export default function App() {
+export default function App({ verified = false, signOutPath }: { verified?: boolean; signOutPath?: string } = {}) {
+  const apiBase = verified ? "/api/verified" : "/api";
   const [rows, setRows] = useState<Review[]>([]),
     [id, setId] = useState(""),
     [checkId, setCheckId] = useState(""),
@@ -54,7 +55,7 @@ export default function App() {
     [busy, setBusy] = useState(false);
   const load = async () => {
     try {
-      const r = await api<Review[]>("/api/reviews");
+      const r = await api<Review[]>(apiBase + "/reviews");
       setRows(r);
       setId((prev) => (r.some((x) => x.id === prev) ? prev : r[0]?.id || ""));
       setError("");
@@ -92,7 +93,7 @@ export default function App() {
     setFeedback("");
     try {
       const next = await api<Review>(
-        "/api/reviews/" + review.id + "/" + path,
+        apiBase + "/reviews/" + review.id + "/" + path,
         method,
         body,
       );
@@ -151,8 +152,8 @@ export default function App() {
           </span>
         </a>
         <div className="head-right">
-          <span className="demo-pill">✳ Hosted demo</span>
-          <label className="role">
+          <span className="demo-pill">{verified ? "Verified reviewer" : "✳ Hosted demo"}</span>
+          {verified ? <a className="secondary" href={signOutPath} target="_top">Sign out</a> : <label className="role">
             Demo role{" "}
             <select
               value={role}
@@ -164,7 +165,7 @@ export default function App() {
               <option value="reviewer">Reviewer</option>
               <option value="contributor">Contributor</option>
             </select>
-          </label>
+          </label>}
         </div>
       </header>
       <main className="main">
@@ -182,17 +183,19 @@ export default function App() {
           {review && (
             <a
               className="secondary"
-              href={"/api/reviews/" + review.id + "/export"}
+              href={apiBase + "/reviews/" + review.id + "/export"}
             >
               ↓ Export evidence CSV
             </a>
           )}
         </div>
         <div className="notice">
-          <strong>Try a review.</strong> Select a check, record the evidence,
+          <strong>{verified ? "Private signed in workspace." : "Try a review."}</strong> Select a check, record the evidence,
           then approve only when all required checks pass. This workspace uses
           fictional records and does not connect to external tools. Please enter
           fictional information only.{" "}
+          {verified ? "Your workspace is isolated by authenticated identity, separate from the guest demo, and expires after 24 hours. " :
+            <a href="/quality/verified" style={{ textDecoration: "underline" }}>Try optional identity based access. </a>}
           <a
             href="https://ayushahirahsalem.framer.website/quality-control-workspace"
             style={{ textDecoration: "underline" }}
@@ -205,7 +208,7 @@ export default function App() {
             onClick={async () => {
               if (!window.confirm("Reset your fictional demo records?")) return;
               try {
-                await api("/api/session/quality/reset", "POST", {});
+                await api(apiBase + "/session/quality/reset", "POST", {});
                 window.location.reload();
               } catch (e) {
                 setError((e as Error).message);

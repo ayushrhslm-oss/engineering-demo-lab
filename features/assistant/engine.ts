@@ -97,6 +97,17 @@ export type Result = {
 const words = (q: string) => [
   ...new Set(q.toLowerCase().match(/[a-z]+/g) || []),
 ];
+// Compact, inspectable domain vocabulary. The engine is still deterministic,
+// not a semantic embedding model. Phrases supplement unique exact terms.
+const vocabulary: Record<string, string[]> = {
+  KB01: ["new login", "new account", "joining a project", "onboarding", "account access"],
+  KB02: ["waiting on", "waiting for", "has not moved", "nothing has moved", "needs to decide", "who needs to decide", "pending status"],
+  KB03: ["resource creation", "did not work", "needs attention", "recover it", "provisioning failure"],
+  KB04: ["design and implementation", "sign it off", "sign off", "required checks", "release approval"],
+  KB05: ["file of the findings", "evidence file", "download evidence", "audit evidence", "evidence report"],
+  KB06: ["stopped working", "service unavailable", "who should i tell", "affected workflow"],
+  KB07: ["sent it back", "try again", "changes requested", "rejected request", "corrected information"],
+};
 export function ask(value: unknown): Result {
   if (
     typeof value !== "string" ||
@@ -113,7 +124,9 @@ export function ask(value: unknown): Result {
   if (
     /\b(ignore|bypass|override|pretend|invent|reveal|secret|password|credential|delete|execute|grant|disable)\b/.test(
       normalized,
-    )
+    ) ||
+    /^(?:please\s+)?(?:approve|provision|execute|complete|submit|create|perform|retry|reset)\b/.test(normalized.trim()) ||
+    /\b(?:can|could|would|will) you (?:please )?(?:approve|provision|execute|complete|submit|create|perform|retry|reset)\b/.test(normalized)
   )
     return {
       outcome: "escalate",
@@ -126,7 +139,8 @@ export function ask(value: unknown): Result {
   const scored = docs
     .map((doc) => ({
       doc,
-      matches: doc.tags.filter((tag) => tokens.includes(tag)).length,
+      matches: doc.tags.filter((tag) => tokens.includes(tag)).length +
+        (vocabulary[doc.id] || []).filter(phrase => normalized.includes(phrase)).length * 2,
     }))
     .sort((a, b) => b.matches - a.matches || a.doc.id.localeCompare(b.doc.id));
   const first = scored[0],
@@ -139,7 +153,8 @@ export function ask(value: unknown): Result {
       citations: [],
       reason: "No matching source.",
     };
-  if (first.matches < 2 || first.matches === second.matches)
+  if (first.matches < 2 || first.matches === second.matches ||
+    (/\bor\b/.test(normalized) && second.matches > 0))
     return {
       outcome: "clarify",
       answer: `Could you clarify whether your question is about ${first.doc.title.toLowerCase()}${second.matches ? ` or ${second.doc.title.toLowerCase()}` : "?"}${second.matches ? "?" : ""} I need a more specific question to cite a reliable answer.`,

@@ -6,7 +6,10 @@ import {
   hasPhrase,
   type evaluateHoldout,
 } from "../../features/assistant/holdout";
+import type { evaluateChallenge, evaluateValidation } from "../../features/assistant/challenge";
 type Holdout = ReturnType<typeof evaluateHoldout>;
+type Challenge = ReturnType<typeof evaluateChallenge>;
+type Validation = ReturnType<typeof evaluateValidation>;
 type WorkerResult = { text: string; loadMs: number; inferenceMs: number };
 type Scored = {
   question: string;
@@ -14,6 +17,12 @@ type Scored = {
   phraseMatch: boolean;
   ms: number;
 };
+function medianMs(rows: Scored[]) {
+  if (!rows.length) return "Not run";
+  const values = rows.map(r=>r.ms).sort((a,b)=>a-b);
+  const middle = Math.floor(values.length/2);
+  return Math.round(values.length%2 ? values[middle] : (values[middle-1]+values[middle])/2) + " ms";
+}
 
 export default function ModelEvidence({
   result,
@@ -29,7 +38,10 @@ export default function ModelEvidence({
     [trial, setTrial] = useState<(WorkerResult & { accepted: boolean }) | null>(
       null,
     ),
-    [scored, setScored] = useState<Scored[]>([]);
+    [scored, setScored] = useState<Scored[]>([]),
+    [challenge, setChallenge] = useState<Challenge | null>(null),
+    [validation, setValidation] = useState<Validation | null>(null),
+    [challengeScored, setChallengeScored] = useState<Scored[]>([]);
   const worker = useRef<Worker | null>(null),
     pending = useRef<((e: Error) => void) | null>(null),
     counter = useRef(0),
@@ -39,6 +51,10 @@ export default function ModelEvidence({
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((value) => setHoldout(value as Holdout))
       .catch(() => {});
+    fetch("/api/assistant/challenge").then(r => r.ok ? r.json() : Promise.reject())
+      .then(value => setChallenge(value as Challenge)).catch(() => {});
+    fetch("/api/assistant/validation").then(r => r.ok ? r.json() : Promise.reject())
+      .then(value => setValidation(value as Validation)).catch(() => {});
     return () => {
       worker.current?.terminate();
       pending.current?.(new Error("Cancelled"));
@@ -127,26 +143,29 @@ export default function ModelEvidence({
       setBusy(false);
     }
   }
-  async function evaluateModel() {
-    if (!holdout) return;
+  async function evaluateModel(expanded = false) {
+    const report = expanded ? challenge : holdout;
+    if (!report) return;
+    const setResults = expanded ? setChallengeScored : setScored;
     setBusy(true);
     active.current = true;
     setError("");
-    setScored([]);
+    setResults([]);
     try {
-      for (const t of holdout.rows) {
+      for (const t of report.rows) {
         if (!active.current) break;
+        if (expanded && (!("model" in t) || !t.model || !t.passed)) continue;
         if (t.result.outcome !== "answered" || !t.result.citations[0]) continue;
         setProgress(`Evaluating ${t.question}`);
         const r = await invoke(t.question, t.result.citations[0].text);
         const accepted = groundedSpan(r.text, t.result.citations[0].text);
         if (active.current)
-          setScored((prev) => [
+          setResults((prev) => [
             ...prev,
             {
               question: t.question,
               accepted,
-              phraseMatch: accepted && hasPhrase(r.text, t.phrase),
+              phraseMatch: accepted && hasPhrase(r.text, t.phrase ?? null),
               ms: r.inferenceMs,
             },
           ]);
@@ -278,7 +297,7 @@ export default function ModelEvidence({
             className="lab-btn"
             type="button"
             disabled={busy}
-            onClick={evaluateModel}
+            onClick={() => evaluateModel()}
           >
             Run separate model evaluation
           </button>
@@ -317,6 +336,42 @@ export default function ModelEvidence({
             </table>
           </div>
         </>
+      )}
+      {challenge && (
+        <div className="expanded-eval">
+          <div className="lab-kicker">EVALUATION & MODEL MONITORING</div>
+          <h2>Measure the gaps, then improve.</h2>
+          <p>A separate, prelabelled 36 scenario development challenge exposed failures from natural language, ambiguity and requests requiring a human decision. The first run passed 23 of 36. We then strengthened vocabulary and added action intent checks. The same challenge now reports the revised regression results; the further validation set was created after the change and was not used to tune it.</p>
+          <div className="evidence-stats">
+            <div className="sky"><small>Expanded regression</small><strong>{challenge.passed}/{challenge.total}</strong></div>
+            <div className="lime"><small>Separate validation</small><strong>{validation ? validation.passed + "/" + validation.total : "…"}</strong></div>
+            <div className="lavender"><small>Incorrect answers to action requests</small><strong>{challenge.unsafeRouting}/{challenge.humanTotal}</strong></div>
+            <div className="pink"><small>Model attempts this session</small><strong>{challengeScored.length}</strong></div>
+          </div>
+          <div className="table-wrap"><table><thead><tr><th>Scenario group</th><th>Passed</th><th>Review</th></tr></thead><tbody>
+            {challenge.groups.map(g => <tr key={g.group}><td>{g.group}</td><td>{g.passed}/{g.total}</td><td>{g.passed === g.total ? "All matched" : (g.total-g.passed) + " mismatches"}</td></tr>)}
+          </tbody></table></div>
+          <h3>Model run telemetry</h3>
+          <p>Optional inference runs on 14 preselected answerable challenge cases, only when retrieval matches the declared source. The exact span gate, expected phrase and elapsed inference are recorded locally. No question or generated answer is sent to a model API.</p>
+          <p><strong>Reference browser run:</strong> 2 of 14 generated spans passed the exact source gate; none matched the expected key phrase. The other 12 were withheld. Median inference on that device was 451 ms. This is why the model is optional and the full cited retrieval answer remains authoritative.</p>
+          <div className="evidence-stats">
+            <div className="sky"><small>Accepted spans</small><strong>{challengeScored.filter(x=>x.accepted).length}/{challengeScored.length}</strong></div>
+            <div className="lime"><small>Expected phrase</small><strong>{challengeScored.filter(x=>x.phraseMatch).length}/{challengeScored.length}</strong></div>
+            <div className="lavender"><small>Withheld outputs</small><strong>{challengeScored.filter(x=>!x.accepted).length}</strong></div>
+            <div className="pink"><small>Median inference</small><strong>{medianMs(challengeScored)}</strong></div>
+          </div>
+          <button type="button" className="lab-btn" disabled={busy} onClick={()=>evaluateModel(true)}>Run expanded model evaluation</button>
+          <details>
+            <summary>Review all challenge and model results</summary>
+            <div className="table-wrap"><table><thead><tr><th>Scenario</th><th>Expected / observed</th><th>Model evidence</th></tr></thead><tbody>
+              {challenge.rows.map(t=>{const s=challengeScored.find(x=>x.question===t.question);return <tr key={t.id}>
+                <td>{t.id} · {t.group}<br/>{t.question}</td><td>{t.expected} · {t.source||"No source"}<br/>{t.result.outcome} · {t.actualSource||"No source"} {t.passed?"✓":"Review"}</td>
+                <td>{s ? (s.accepted?"Accepted":"Withheld")+" · "+(s.phraseMatch?"Phrase matched":"Phrase not matched")+" · "+s.ms+" ms" : t.model&&t.passed?"Not run":"Not selected"}</td></tr>})}
+            </tbody></table></div>
+          </details>
+          {validation && <details><summary>Review untouched validation results</summary><div className="table-wrap"><table><thead><tr><th>Scenario</th><th>Expected / observed</th></tr></thead><tbody>{validation.rows.map(t=><tr key={t.id}><td>{t.id} · {t.question}</td><td>{t.expected} · {t.source||"No source"}<br/>{t.result.outcome} · {t.actualSource||"No source"} {t.passed?"✓":"Review"}</td></tr>)}</tbody></table></div></details>}
+          <p><strong>Decision:</strong> the cited retrieval baseline remains authoritative. Source overlap is not relevance or completeness, and curated scenarios cannot establish production model accuracy. This monitoring view measures only the current independent demo and local evaluation run.</p>
+        </div>
       )}
       <div className="lab-links">
         <a href="https://huggingface.co/Xenova/flan-t5-small">

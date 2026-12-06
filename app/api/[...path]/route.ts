@@ -12,9 +12,12 @@ import {
   exportCsv,
 } from "../../../features/quality/server/domain";
 import { ApiError } from "../../../features/shared/http";
-import { openSession } from "../../../lib/demo-store";
+import { openSession, openVerifiedSession, storageReady } from "../../../lib/demo-store";
+import { getChatGPTUser } from "../../chatgpt-auth";
+import { verifiedOwnerKey, verifiedReviewer } from "../../../features/quality/server/verified-policy";
 import { ask, evaluate, docs } from "../../../features/assistant/engine";
 import { evaluateHoldout } from "../../../features/assistant/holdout";
+import { evaluateChallenge, evaluateValidation } from "../../../features/assistant/challenge";
 
 export const dynamic = "force-dynamic";
 function headers(cookie?: string | null) {
@@ -48,16 +51,35 @@ async function input(req: Request) {
   return data as Record<string, unknown>;
 }
 async function route(req: Request) {
-  const path = new URL(req.url).pathname,
-    method = req.method;
+  const originalPath = new URL(req.url).pathname;
+  const verified = originalPath.startsWith("/api/verified/");
+  const path = verified ? originalPath.replace("/api/verified/", "/api/") : originalPath;
+  const method = req.method;
+  let owner: string | null = null;
+  if (verified) {
+    if (!(path === "/api/reviews" || path.startsWith("/api/reviews/") || path === "/api/session/quality/reset"))
+      throw new ApiError(404, "Endpoint not found.");
+    owner = await verifiedOwnerKey((await getChatGPTUser())?.userId ?? null);
+    if (method !== "GET" && req.headers.get("origin") && req.headers.get("origin") !== new URL(req.url).origin)
+      throw new ApiError(403, "Use this workspace to change records.");
+  }
   if (path === "/api/health" && method === "GET")
     return json({ status: "ok", mode: "independent demo" });
+  if (path === "/api/readiness" && method === "GET") {
+    const started = Date.now();
+    const storage = await storageReady();
+    return json({ status: storage ? "ready" : "degraded", storage, checkedAt: new Date().toISOString(), storageMs: Date.now() - started }, storage ? 200 : 503);
+  }
   if (path === "/api/catalogue" && method === "GET") return json(catalogue);
   if (path === "/api/assistant/sources" && method === "GET") return json(docs);
   if (path === "/api/assistant/evaluation" && method === "GET")
     return json(evaluate());
   if (path === "/api/assistant/holdout" && method === "GET")
     return json(evaluateHoldout());
+  if (path === "/api/assistant/challenge" && method === "GET")
+    return json(evaluateChallenge());
+  if (path === "/api/assistant/validation" && method === "GET")
+    return json(evaluateValidation());
   if (path === "/api/assistant/ask" && method === "POST")
     return json(ask((await input(req)).question));
   if (
@@ -97,7 +119,7 @@ async function route(req: Request) {
     path.startsWith("/api/reviews/") ||
     path === "/api/session/quality/reset"
   ) {
-    const session = await openSession(req, "quality", seedReviews);
+    const session = owner ? await openVerifiedSession(owner, seedReviews) : await openSession(req, "quality", seedReviews);
     if (method === "GET" && path === "/api/reviews")
       return json(session.data, 200, session.cookie);
     if (method === "POST" && path.endsWith("/reset")) {
@@ -130,7 +152,8 @@ async function route(req: Request) {
             400,
             "Reset this demo before adding more records.",
           );
-        const body = await input(req),
+        const submitted = await input(req);
+        const body = verified ? verifiedReviewer(submitted) : submitted,
           row = checkId
             ? updateCheck(current, checkId, body)
             : action === "comments"
@@ -144,15 +167,29 @@ async function route(req: Request) {
   throw new ApiError(404, "Endpoint not found.");
 }
 async function handle(req: Request) {
+  const start = Date.now();
+  const requestId = crypto.randomUUID();
+  let response: Response;
   try {
-    return await route(req);
+    response = await route(req);
   } catch (e) {
-    if (e instanceof ApiError) return json({ error: e.message }, e.status);
-    return json(
+    response = e instanceof ApiError ? json({ error: e.message }, e.status) : json(
       { error: "The demo could not complete this request. Please try again." },
       500,
     );
   }
+  const path = new URL(req.url).pathname;
+  const group = path.startsWith("/api/verified/") ? "verified-quality" :
+    path.startsWith("/api/assistant/") ? "assistant" : path.startsWith("/api/reviews") ||
+    path.includes("/quality/") ? "quality" : path.startsWith("/api/requests") ||
+    path.includes("/cloud/") ? "cloud" : "health-or-other";
+  const record = { event: "demo.request", requestId, group, method: req.method,
+    status: response.status, durationMs: Date.now() - start };
+  // Never log user identity, IP, query text, payload, cookies, or record IDs.
+  if (response.status >= 500) console.error(JSON.stringify(record));
+  else console.info(JSON.stringify(record));
+  response.headers.set("X-Request-Id", requestId);
+  return response;
 }
 export const GET = handle;
 export const POST = handle;

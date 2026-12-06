@@ -124,6 +124,11 @@ export default function Home() {
             professional case studies without exposing proprietary
             implementation or claiming enterprise outcomes.
           </p>
+          <p><strong>Engineering readiness:</strong> inspect live service health, identity based workspace access and the operational runbook, or compare the expanded AI evaluation in the assistant.</p>
+          <div className="review-buttons">
+          <a href="/readiness" className="lab-btn">Engineering readiness</a>
+          <a href="/quality/verified" className="lab-btn">Optional verified review</a>
+          </div>
           <a
             href="https://ayushahirahsalem.framer.website/build-in-code"
             className="lab-btn"

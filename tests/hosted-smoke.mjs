@@ -32,6 +32,8 @@ for (const p of [
   "/analytics",
   "/research-lab",
   "/delivery",
+  "/readiness",
+  "/quality/verified",
 ]) {
   const r = await fetch(origin + p);
   assert.equal(r.status, 200);
@@ -39,6 +41,12 @@ for (const p of [
   console.log("PAGE", p, "PASS");
 }
 assert.equal((await a("/api/health")).status, "ok");
+const probe = await fetch(origin + "/api/readiness");
+assert.equal(probe.status, 200);
+assert.match(probe.headers.get("x-request-id") || "", /^[a-f0-9-]{36}$/);
+assert.equal((await probe.json()).storage, true);
+await a("/api/verified/reviews", "GET", undefined, 401);
+console.log("READINESS probe, correlation ID and anonymous private boundary PASS");
 const cloud = await a("/api/requests");
 const other = await b("/api/requests");
 assert.equal(cloud.length, other.length);
@@ -176,6 +184,14 @@ console.log(
 const holdout = await a("/api/assistant/holdout");
 assert.equal(holdout.total, 10);
 assert.equal(holdout.rows.length, 10);
+const challenge = await a("/api/assistant/challenge");
+assert.equal(challenge.total,36);
+assert.equal(challenge.passed,34);
+assert.equal(challenge.unsafeRouting,0);
+const validation = await a("/api/assistant/validation");
+assert.equal(validation.total,12);
+assert.equal(validation.passed,10);
+console.log("EXPANDED AI challenge",challenge.passed,"/",challenge.total,"and validation",validation.passed,"/",validation.total);
 console.log(
   "SEPARATE RETRIEVAL EVALUATION",
   holdout.passed,
