@@ -45,9 +45,9 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 pnpm start
 ```
 
-Open `/cloud`, `/quality`, `/assistant`, `/analytics`, `/research-lab` and `/delivery`. The original assistant evaluation runs 16 curated scenarios. Ten separate queries are available for additional routing and model evaluation. The first optional model run requires a sizeable download; the base demo remains usable without it.
+Open `/cloud`, `/quality`, `/assistant`, `/analytics`, `/research-lab`, `/delivery`, `/readiness` and `/quality/verified`. The first six are the primary guest evidence pathways. Signed in access requires the hosted authentication platform. The assistant includes the original 26 scenarios, expanded 36 case regression challenge and 12 case subsequent validation. The first optional model run requires a sizeable download; the base demo remains usable without it.
 
-With the local worker running on port 4110 (use `pnpm start -- --port 4110`), run `node tests/hosted-smoke.mjs` to verify page availability, cloud request lifecycle and recovery, review approval gates and export, session isolation, session reset, source grounding and assistant fallback behaviour.
+With the local worker running, use its printed URL (normally port 8787): `node tests/hosted-smoke.mjs http://127.0.0.1:8787`. The check verifies all nine pages, the database readiness probe, anonymous verified access denial, cloud and quality workflows, isolation, reset, source grounding and expanded assistant evaluation.
 
 ## Delivery and limitations
 
