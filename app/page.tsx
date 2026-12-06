@@ -32,6 +32,40 @@ const demos = [
     repo: "https://github.com/ayushrhslm-oss/engineering-demo-lab",
     skills: "Retrieval · Evaluation · Responsible AI",
   },
+  {
+    n: "04",
+    color: "sky",
+    mark: "∑",
+    title: "Analytics intelligence workspace",
+    desc: "Explore a reproducible Python and SQL reporting pipeline, filter generated operational results and inspect the data quality ledger.",
+    href: "/analytics",
+    repo: "https://github.com/ayushrhslm-oss/analytics-intelligence-workspace",
+    story:
+      "https://ayushahirahsalem.framer.website/operational-financial-analytics",
+    skills: "Python · SQL · Data quality · Analytics",
+  },
+  {
+    n: "05",
+    color: "lavender",
+    mark: "ƒ",
+    title: "Explainable AI research notebook",
+    desc: "Compare feature explanation curves across near optimal models on a controlled fictional energy demand dataset with a separate test split.",
+    href: "/research-lab",
+    repo: "https://github.com/ayushrhslm-oss/explainable-ai-research-notebook",
+    story: "https://ayushahirahsalem.framer.website/research",
+    skills: "NumPy · PDP · ALE · Reproducibility",
+  },
+  {
+    n: "06",
+    color: "lime",
+    mark: "↗",
+    title: "Product delivery evidence pack",
+    desc: "Inspect a product charter, prioritisation decisions, dependencies, release readiness and handover for the independent quality workspace.",
+    href: "/delivery",
+    repo: "https://github.com/ayushrhslm-oss/engineering-demo-lab/blob/main/docs/delivery-plan.md",
+    story: "https://ayushahirahsalem.framer.website/deliver-together",
+    skills: "Product ownership · Delivery governance",
+  },
 ];
 export default function Home() {
   return (
@@ -50,9 +84,10 @@ export default function Home() {
           Proof in <em>working software.</em>
         </h1>
         <p className="lab-lead">
-          Three interactive demonstrations of how I connect product thinking,
-          software engineering, quality and responsible AI. Explore the
-          workflows and the decisions behind each build.
+          Six independent evidence pathways showing how I connect product
+          thinking, software engineering, quality, analytics, research and
+          responsible AI. Explore the workflows and the decisions behind each
+          build.
         </p>
         <div className="lab-note">
           <strong>Built for public exploration.</strong> These are independent

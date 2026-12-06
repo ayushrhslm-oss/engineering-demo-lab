@@ -2,6 +2,7 @@
 import { useState, useEffect, type FormEvent } from "react";
 import type { Result } from "../../features/assistant/engine";
 import type { evaluate } from "../../features/assistant/engine";
+import ModelEvidence from "./model-evidence";
 
 const examples = [
   "How do I retry failed cloud provisioning?",
@@ -17,6 +18,7 @@ const labels = {
 };
 export default function Assistant() {
   const [question, setQuestion] = useState(examples[0]),
+    [asked, setAsked] = useState(examples[0]),
     [result, setResult] = useState<Result | null>(null),
     [evaluation, setEvaluation] = useState<ReturnType<typeof evaluate> | null>(
       null,
@@ -44,6 +46,7 @@ export default function Assistant() {
         body: JSON.stringify({ question }),
       });
       if (!r.ok) throw new Error("Unable to complete the request.");
+      setAsked(question);
       setResult(await r.json());
     } catch (e) {
       setError((e as Error).message);
@@ -73,8 +76,9 @@ export default function Assistant() {
         </p>
         <div className="lab-note">
           <strong>Independent engineering demo.</strong> An extractive keyword
-          retrieval baseline with no external LLM connection, no live enterprise
-          data and no automated actions. Please use fictional questions only.
+          retrieval baseline works immediately. An optional language model runs
+          in your browser; no live enterprise data or automated actions. Please
+          use fictional questions only.
         </div>
         <div className="ask-grid">
           <section className="lab-panel lavender">
@@ -203,15 +207,16 @@ export default function Assistant() {
             </div>
           )}
         </section>
+        <ModelEvidence result={result} question={asked} />
         <section className="lab-panel lab-next">
           <h2>What it demonstrates</h2>
           <p>
             Knowledge curation, retrieval decisions, source attribution,
             explicit abstention, regression evaluation and a human review
             workflow. A production implementation would need authorisation,
-            verified and versioned knowledge, access controls, a model
-            integration and an independent evaluation against representative
-            queries.
+            verified and versioned knowledge, access controls, a production
+            model integration and an independent evaluation against
+            representative queries.
           </p>
           <a className="lab-btn" href="/">
             Explore the other demos ↗

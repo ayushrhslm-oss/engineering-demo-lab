@@ -14,6 +14,7 @@ import {
 import { ApiError } from "../../../features/shared/http";
 import { openSession } from "../../../lib/demo-store";
 import { ask, evaluate, docs } from "../../../features/assistant/engine";
+import { evaluateHoldout } from "../../../features/assistant/holdout";
 
 export const dynamic = "force-dynamic";
 function headers(cookie?: string | null) {
@@ -55,6 +56,8 @@ async function route(req: Request) {
   if (path === "/api/assistant/sources" && method === "GET") return json(docs);
   if (path === "/api/assistant/evaluation" && method === "GET")
     return json(evaluate());
+  if (path === "/api/assistant/holdout" && method === "GET")
+    return json(evaluateHoldout());
   if (path === "/api/assistant/ask" && method === "POST")
     return json(ask((await input(req)).question));
   if (

@@ -24,7 +24,15 @@ function client() {
 }
 const a = client(),
   b = client();
-for (const p of ["/", "/cloud", "/quality", "/assistant"]) {
+for (const p of [
+  "/",
+  "/cloud",
+  "/quality",
+  "/assistant",
+  "/analytics",
+  "/research-lab",
+  "/delivery",
+]) {
   const r = await fetch(origin + p);
   assert.equal(r.status, 200);
   assert.match(await r.text(), /Aiu Lab/);
@@ -164,4 +172,14 @@ console.log(
   "ASSISTANT grounding, clarification, escalation and",
   evalResult.passed,
   "evaluation cases PASS",
+);
+const holdout = await a("/api/assistant/holdout");
+assert.equal(holdout.total, 10);
+assert.equal(holdout.rows.length, 10);
+console.log(
+  "SEPARATE RETRIEVAL EVALUATION",
+  holdout.passed,
+  "/",
+  holdout.total,
+  "(observed; browser model evaluation is optional)",
 );
